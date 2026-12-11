@@ -1,0 +1,349 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPay - Digital Wallet</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth" class="auth-container">
+    <div class="auth-box">
+
+        <div class="logo">💠</div>
+        <h1>CPay</h1>
+        <p class="subtitle">Payments made simple and secure</p>
+
+        <!-- LOGIN -->
+        <div id="loginBox">
+            <h2>Welcome Back</h2>
+            <p>Login to your CPay account</p>
+
+            <form id="loginForm">
+                <label>Email Address</label>
+                <input id="loginEmail" type="email" required placeholder="Enter email">
+
+                <label>Password</label>
+                <input id="loginPassword" type="password" required placeholder="Enter password">
+
+                <button type="submit">Login Securely</button>
+            </form>
+
+            <p>New to CPay? <a href="#" id="showRegisterLink">Create Account</a></p>
+        </div>
+
+        <!-- REGISTRATION -->
+        <div id="registerBox" class="hidden">
+
+            <div class="progress">
+                <div id="progressBar"></div>
+            </div>
+            <p id="stepLabel">Step 1 of 4</p>
+
+            <!-- STEP 1 -->
+            <div id="step1" class="reg-step">
+                <h2>Enter Mobile Number</h2>
+                <p>Enter your active mobile number.</p>
+
+                <label>Mobile Number</label>
+                <div class="phone-input">
+                    <span>🇮🇳 +91</span>
+                    <input id="regMobile" type="tel" maxlength="10"
+                           inputmode="numeric" placeholder="10 digit number">
+                </div>
+
+                <button type="button" id="sendMobileOtpBtn">Continue</button>
+            </div>
+
+            <!-- STEP 2 -->
+            <div id="step2" class="reg-step hidden">
+                <div class="step-icon">📱</div>
+                <h2>Verify Mobile Number</h2>
+                <p id="mobileDestination"></p>
+
+                <input id="mobileOtp" maxlength="6"
+                       inputmode="numeric" placeholder="Enter 6 digit OTP">
+
+                <button type="button" id="verifyMobileBtn">Verify & Continue</button>
+                <button type="button" class="secondary" id="resendMobileBtn">Resend OTP</button>
+            </div>
+
+            <!-- STEP 3 -->
+            <div id="step3" class="reg-step hidden">
+                <h2>Personal Details</h2>
+                <p>Enter your personal information.</p>
+
+                <label>Full Name</label>
+                <input id="regName" placeholder="Full Name">
+
+                <label>Email Address</label>
+                <input id="regEmail" type="email" placeholder="Email Address">
+
+                <label>Date of Birth</label>
+                <input id="regDob" type="date">
+
+                <label>Password</label>
+                <input id="regPassword" type="password" minlength="8"
+                       placeholder="Create Password">
+
+                <label>Confirm Password</label>
+                <input id="regConfirmPassword" type="password"
+                       placeholder="Confirm Password">
+
+                <button type="button" id="sendEmailOtpBtn">Continue</button>
+            </div>
+
+            <!-- STEP 4 -->
+            <div id="step4" class="reg-step hidden">
+                <div class="step-icon">✉️</div>
+                <h2>Verify Email</h2>
+                <p id="emailDestination"></p>
+
+                <input id="emailOtp" maxlength="6"
+                       inputmode="numeric" placeholder="Enter Email OTP">
+
+                <button type="button" id="verifyEmailBtn">Verify & Continue</button>
+                <button type="button" class="secondary" id="resendEmailBtn">Resend OTP</button>
+            </div>
+
+            <!-- SUCCESS -->
+            <div id="registrationSuccess" class="hidden">
+                <div class="success-icon">✓</div>
+                <h2>Welcome to CPay!</h2>
+                <p>Your registration is completed successfully.</p>
+                <button type="button" id="finishRegistrationBtn">Continue to Login</button>
+            </div>
+
+            <p id="authMessage" class="status-message"></p>
+
+            <p id="loginSwitch">Already registered?
+                <a href="#" id="showLoginLink">Login</a>
+            </p>
+
+        </div>
+    </div>
+</div>
+
+<!-- APPLICATION -->
+<div id="app" class="hidden">
+
+    <header>
+        <h2>💠 CPay</h2>
+        <div class="header-user">
+            <span id="headerName"></span>
+            <button class="logout" id="logoutBtn">Logout</button>
+        </div>
+    </header>
+
+    <div class="nav-wrapper">
+        <button class="menu-toggle" id="menuToggle">☰ Menu</button>
+        <nav id="mainNav">
+            <button data-page="dashboard">Dashboard</button>
+            <button data-page="wallet">My Wallet</button>
+            <button data-page="add">Add Money</button>
+            <button data-page="send">Send Money</button>
+            <button data-page="transactions">Transactions</button>
+            <button data-page="orders">Orders</button>
+            <button data-page="profile">Profile</button>
+        </nav>
+    </div>
+
+    <main>
+
+        <!-- DASHBOARD -->
+        <section id="dashboard" class="page">
+            <h2>Welcome, <span id="welcomeName"></span> 👋</h2>
+
+            <div class="balance-card">
+                <p>Available Wallet Balance</p>
+                <h1 id="dashboardBalance">••••••</h1>
+                <p id="dashboardBalanceStatus">Balance is hidden</p>
+
+                <button class="white-btn" id="dashboardShowBalance">Show Balance</button>
+                <button class="white-btn" data-go="add">+ Add Money</button>
+                <button class="white-btn" data-go="send">Send Money</button>
+            </div>
+
+            <h3>Quick Actions</h3>
+            <div class="grid">
+                <div class="card" data-go="add">＋<br>Add Money</div>
+                <div class="card" data-go="send">↗<br>Send Money</div>
+                <div class="card" data-go="wallet">◈<br>My Wallet</div>
+                <div class="card" data-go="transactions">▤<br>History</div>
+            </div>
+
+            <h3>Recent Transactions</h3>
+            <div id="recentTransactions"></div>
+        </section>
+
+        <!-- WALLET -->
+        <section id="wallet" class="page hidden">
+            <h2>My Wallet</h2>
+
+            <div class="balance-card">
+                <p>Available Balance</p>
+                <h1 id="walletBalance">••••••</h1>
+                <p id="walletBalanceStatus">Balance is hidden</p>
+                <button class="white-btn" id="walletShowBalance">Show Balance</button>
+            </div>
+
+            <div class="form-card">
+                <h3>Check Wallet Balance</h3>
+                <label>CPay Security PIN</label>
+                <input id="checkPin" type="password" maxlength="4"
+                       inputmode="numeric" placeholder="Enter 4 digit PIN">
+                <button type="button" id="checkBalanceBtn">Verify & Show Balance</button>
+                <p id="balanceMessage" class="status-message"></p>
+            </div>
+        </section>
+
+        <!-- ADD MONEY -->
+        <section id="add" class="page hidden">
+            <h2>Add Money</h2>
+            <div class="form-card">
+                <h3>CPay Demo Wallet Top-up</h3>
+
+                <label>Amount</label>
+                <input id="addAmount" type="number" min="1"
+                       placeholder="₹ Enter Amount">
+
+                <p class="secure-note">
+                    This is a CPay internal demo wallet top-up.
+                    It does not debit money from a bank account or PhonePe.
+                </p>
+
+                <button type="button" id="addMoneyBtn">Add to CPay Wallet</button>
+            </div>
+        </section>
+
+        <!-- SEND MONEY -->
+        <section id="send" class="page hidden">
+            <h2>Send Money</h2>
+            <div class="form-card">
+                <h3>CPay Wallet Transfer</h3>
+
+                <label>Receiver CPay User ID</label>
+                <input id="receiverUpi" type="number" min="1"
+                       placeholder="Enter Receiver User ID">
+
+                <label>Receiver Name (Optional)</label>
+                <input id="receiverName" placeholder="Receiver Name">
+
+                <label>Amount</label>
+                <input id="sendAmount" type="number" min="1"
+                       placeholder="Enter Amount">
+
+                <p class="secure-note">
+                    Transfers are between CPay demo wallet accounts only.
+                    This is not a real UPI or bank transfer.
+                </p>
+
+                <button type="button" id="sendMoneyBtn">Transfer from CPay Wallet</button>
+            </div>
+        </section>
+
+        <!-- TRANSACTIONS -->
+        <section id="transactions" class="page hidden">
+            <h2>Transaction History</h2>
+            <input id="searchTx" placeholder="Search transactions">
+            <div id="transactionList"></div>
+        </section>
+
+        <!-- ORDERS -->
+        <section id="orders" class="page hidden">
+            <h2>Orders & Merchant Requests</h2>
+
+            <div class="form-card">
+                <label>Select Merchant</label>
+                <select id="merchant">
+                    <option>Campus Store</option>
+                    <option>Food Corner</option>
+                    <option>Book Shop</option>
+                </select>
+
+                <label>Order Description</label>
+                <input id="orderDescription" placeholder="Order Details">
+
+                <label>Amount</label>
+                <input id="orderAmount" type="number" min="1"
+                       placeholder="Enter Amount">
+
+                <p class="secure-note">
+                    This submits an order request only.
+                    No money will be deducted from your CPay wallet.
+                </p>
+
+                <button type="button" id="payOrderBtn">Submit Order Request</button>
+            </div>
+
+            <h3>Order History</h3>
+            <div id="orderHistory"></div>
+        </section>
+
+        <!-- PROFILE -->
+        <section id="profile" class="page hidden">
+            <h2>My Profile</h2>
+
+            <div class="form-card">
+                <h3>Account Details</h3>
+
+                <p>Name: <strong id="profileName"></strong></p>
+                <p>Mobile: <strong id="profileMobile"></strong></p>
+                <p>Email: <strong id="profileEmail"></strong></p>
+
+                <!-- SET SECURITY PIN -->
+                <hr>
+
+                <h3>Set CPay Security PIN</h3>
+                <p>Create your 4-digit PIN for wallet balance verification.</p>
+
+                <label>New Security PIN</label>
+                <input id="setupPin" type="password" maxlength="4"
+                       inputmode="numeric" placeholder="Enter 4 digit PIN">
+
+                <label>Confirm Security PIN</label>
+                <input id="confirmSetupPin" type="password" maxlength="4"
+                       inputmode="numeric" placeholder="Confirm 4 digit PIN">
+
+                <button type="button" id="setupPinBtn">Set Security PIN</button>
+                <p id="setupPinStatus" class="status-message"></p>
+
+                <hr>
+
+                <!-- CHANGE SECURITY PIN -->
+                <h3>Change CPay Security PIN</h3>
+
+                <label>Current PIN</label>
+                <input id="oldPin" type="password" maxlength="4"
+                       inputmode="numeric" placeholder="Enter current 4 digit PIN">
+
+                <label>New PIN</label>
+                <input id="newPin" type="password" maxlength="4"
+                       inputmode="numeric" placeholder="Enter new 4 digit PIN">
+
+                <button type="button" id="changePinBtn">Update PIN</button>
+                <p id="pinStatus" class="status-message"></p>
+            </div>
+
+            <div class="form-card qr-section">
+                <h3>My CPay QR Code</h3>
+                <div id="qrCode"></div>
+                <h3 id="qrUserName"></h3>
+                <p id="qrMobile"></p>
+                <p class="qr-note">CPay Digital Wallet</p>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<div id="message" class="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="script.js"></script>
+
+</body>
+</html>
