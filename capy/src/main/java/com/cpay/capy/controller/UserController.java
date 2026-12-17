@@ -6,6 +6,7 @@ import com.cpay.capy.repository.UserRepository;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,20 +32,19 @@ public class UserController {
     // FIRST-TIME SECURITY PIN SETUP
     @PostMapping("/security-pin/setup")
     public ResponseEntity<Map<String, Object>> setupPin(
-            @RequestBody(required = false) Map<String, String> request) {
+            @RequestBody(required = false) Map<String, String> request,
+            Authentication authentication) {
 
         if (request == null) {
             return response(false, "Request body is required",
                     HttpStatus.BAD_REQUEST);
         }
 
-        String userId = request.get("userId");
         String pin = request.get("pin");
         String confirmPin = request.get("confirmPin");
 
-        if (userId == null || pin == null || confirmPin == null) {
-            return response(false,
-                    "User ID, PIN and confirm PIN are required",
+        if (pin == null || confirmPin == null) {
+            return response(false, "PIN and confirm PIN are required",
                     HttpStatus.BAD_REQUEST);
         }
 
@@ -60,61 +60,40 @@ public class UserController {
                     HttpStatus.BAD_REQUEST);
         }
 
-        try {
-            Long id = Long.parseLong(userId);
+        User user = getAuthenticatedUser(authentication);
 
-            if (id <= 0) {
-                return response(false, "Invalid user ID",
-                        HttpStatus.BAD_REQUEST);
-            }
+        String existingPinHash = user.getSecurityPinHash();
 
-            User existingUser = userRepository.findById(id).orElse(null);
-
-            if (existingUser == null) {
-                return response(false, "User not found",
-                        HttpStatus.NOT_FOUND);
-            }
-
-            String existingPinHash = existingUser.getSecurityPinHash();
-
-            if (existingPinHash != null && !existingPinHash.isBlank()) {
-                return response(false, "Security PIN already exists",
-                        HttpStatus.CONFLICT);
-            }
-
-            existingUser.setSecurityPinHash(
-                    passwordEncoder.encode(pin)
-            );
-
-            userRepository.save(existingUser);
-
-            return response(true,
-                    "CPay security PIN created successfully",
-                    HttpStatus.OK);
-
-        } catch (NumberFormatException e) {
-            return response(false, "Invalid user ID",
-                    HttpStatus.BAD_REQUEST);
+        if (existingPinHash != null && !existingPinHash.isBlank()) {
+            return response(false, "Security PIN already exists",
+                    HttpStatus.CONFLICT);
         }
+
+        user.setSecurityPinHash(passwordEncoder.encode(pin));
+        userRepository.save(user);
+
+        return response(true,
+                "CPay security PIN created successfully",
+                HttpStatus.OK);
     }
 
     // CHANGE EXISTING SECURITY PIN
     @PutMapping("/security-pin")
     public ResponseEntity<Map<String, Object>> changePin(
-            @RequestBody(required = false) Map<String, String> request) {
+            @RequestBody(required = false) Map<String, String> request,
+            Authentication authentication) {
 
         if (request == null) {
             return response(false, "Request body is required",
                     HttpStatus.BAD_REQUEST);
         }
 
-        String userId = request.get("userId");
         String currentPin = request.get("currentPin");
         String newPin = request.get("newPin");
 
-        if (userId == null || currentPin == null || newPin == null) {
+        if (currentPin == null || newPin == null) {
             return response(false,
-                    "User ID and both PIN values are required",
+                    "Current PIN and new PIN are required",
                     HttpStatus.BAD_REQUEST);
         }
 
@@ -130,43 +109,42 @@ public class UserController {
                     HttpStatus.BAD_REQUEST);
         }
 
-        try {
-            Long id = Long.parseLong(userId);
+        User user = getAuthenticatedUser(authentication);
 
-            if (id <= 0) {
-                return response(false, "Invalid user ID",
-                        HttpStatus.BAD_REQUEST);
-            }
+        String savedPin = user.getSecurityPinHash();
 
-            User existingUser = userRepository.findById(id).orElse(null);
-
-            if (existingUser == null) {
-                return response(false, "User not found",
-                        HttpStatus.NOT_FOUND);
-            }
-
-            String savedPin = existingUser.getSecurityPinHash();
-
-            if (savedPin == null || savedPin.isBlank() ||
-                    !passwordEncoder.matches(currentPin, savedPin)) {
-                return response(false, "Current PIN is incorrect",
-                        HttpStatus.UNAUTHORIZED);
-            }
-
-            existingUser.setSecurityPinHash(
-                    passwordEncoder.encode(newPin)
-            );
-
-            userRepository.save(existingUser);
-
-            return response(true,
-                    "CPay security PIN changed successfully",
-                    HttpStatus.OK);
-
-        } catch (NumberFormatException e) {
-            return response(false, "Invalid user ID",
-                    HttpStatus.BAD_REQUEST);
+        if (savedPin == null || savedPin.isBlank() ||
+                !passwordEncoder.matches(currentPin, savedPin)) {
+            return response(false, "Current PIN is incorrect",
+                    HttpStatus.UNAUTHORIZED);
         }
+
+        user.setSecurityPinHash(passwordEncoder.encode(newPin));
+        userRepository.save(user);
+
+        return response(true,
+                "CPay security PIN changed successfully",
+                HttpStatus.OK);
+    }
+
+    // GET LOGGED-IN USER FROM JWT
+    private User getAuthenticatedUser(Authentication authentication) {
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Please login first."
+            );
+        }
+
+        String email = authentication.getName();
+
+        return userRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new org.springframework.web.server.ResponseStatusException(
+                                HttpStatus.UNAUTHORIZED,
+                                "Authenticated user not found."
+                        ));
     }
 
     // COMMON RESPONSE

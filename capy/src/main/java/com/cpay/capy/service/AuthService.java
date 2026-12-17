@@ -1,153 +1,138 @@
 
 package com.cpay.capy.service;
 
-import com.cpay.capy.dto.RegisterRequest;
+import com.cpay.capy.dto.AuthResponse;
 import com.cpay.capy.dto.LoginRequest;
-import com.cpay.capy.dto.LoginResponse;
-import com.cpay.capy.dto.RegisterResponse;
+import com.cpay.capy.dto.RegisterRequest;
 import com.cpay.capy.entity.User;
 import com.cpay.capy.repository.UserRepository;
+import com.cpay.capy.security.JwtService;
 
-import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
-    public AuthService(UserRepository userRepository,
-                       PasswordEncoder passwordEncoder) {
+    public AuthService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService) {
+
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
     @Transactional
-    public RegisterResponse register(RegisterRequest request) {
+    public AuthResponse register(RegisterRequest request) {
 
-        if (request == null ||
-                request.getName() == null ||
-                request.getName().isBlank() ||
-                request.getEmail() == null ||
-                request.getEmail().isBlank() ||
-                request.getMobile() == null ||
-                !request.getMobile().matches("[0-9]{10}") ||
-                request.getPassword() == null ||
-                request.getPassword().length() < 6) {
+        if (request == null
+                || request.getFullName() == null
+                || request.getEmail() == null
+                || request.getPhone() == null
+                || request.getPassword() == null) {
 
-            return new RegisterResponse(
-                    false,
-                    "Please provide valid registration details",
-                    null
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "All required fields must be provided"
+            );
+        }
+
+        String fullName = request.getFullName().trim();
+        String email = request.getEmail().trim().toLowerCase();
+        String phone = request.getPhone().trim();
+
+        if (fullName.isEmpty() || email.isEmpty()
+                || phone.isEmpty() || request.getPassword().isBlank()) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Required fields cannot be empty"
+            );
+        }
+
+        if (userRepository.existsByEmail(email)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Email already registered"
+            );
+        }
+
+        if (userRepository.existsByPhone(phone)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Phone number already registered"
+            );
+        }
+
+        User user = new User();
+
+        user.setFullName(fullName);
+        user.setEmail(email);
+        user.setPhone(phone);
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setDateOfBirth(request.getDateOfBirth());
+
+        User savedUser = userRepository.save(user);
+
+        String token = jwtService.generateToken(savedUser.getEmail());
+
+        return new AuthResponse(
+                "Registration successful",
+                token,
+                savedUser.getId(),
+                savedUser.getFullName(),
+                savedUser.getEmail()
+        );
+    }
+
+    public AuthResponse login(LoginRequest request) {
+
+        if (request == null
+                || request.getEmail() == null
+                || request.getPassword() == null
+                || request.getEmail().isBlank()
+                || request.getPassword().isBlank()) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Email and password are required"
             );
         }
 
         String email = request.getEmail().trim().toLowerCase();
-        String mobile = request.getMobile().trim();
 
-        if (userRepository.existsByEmail(email)) {
-            return new RegisterResponse(
-                    false,
-                    "Email already registered",
-                    null
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "Invalid email or password"
+                ));
+
+        if (!passwordEncoder.matches(
+                request.getPassword(), user.getPassword())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Invalid email or password"
             );
         }
 
-        if (userRepository.existsByPhone(mobile)) {
-            return new RegisterResponse(
-                    false,
-                    "Phone already registered",
-                    null
-            );
-        }
+        String token = jwtService.generateToken(user.getEmail());
 
-        User newUser = new User();
-
-        newUser.setFullName(request.getName().trim());
-        newUser.setEmail(email);
-        newUser.setPhone(mobile);
-
-        newUser.setPassword(
-                passwordEncoder.encode(request.getPassword())
-        );
-
-        if (request.getDateOfBirth() != null &&
-                !request.getDateOfBirth().isBlank()) {
-
-            try {
-                newUser.setDateOfBirth(
-                        LocalDate.parse(request.getDateOfBirth())
-                );
-            } catch (DateTimeParseException e) {
-                return new RegisterResponse(
-                        false,
-                        "Invalid date of birth. Use YYYY-MM-DD format",
-                        null
-                );
-            }
-        }
-
-        User savedUser = userRepository.save(newUser);
-
-        return new RegisterResponse(
-                true,
-                "Registration successful",
-                savedUser.getId()
-        );
-    }
-
-    public LoginResponse login(LoginRequest request) {
-
-        if (request == null ||
-                request.getEmail() == null ||
-                request.getEmail().isBlank() ||
-                request.getPassword() == null ||
-                request.getPassword().isBlank()) {
-
-            return new LoginResponse(
-                    false,
-                    "Email and password are required",
-                    null,
-                    null
-            );
-        }
-
-        User existingUser = userRepository
-                .findByEmail(request.getEmail().trim().toLowerCase())
-                .orElse(null);
-
-        if (existingUser == null ||
-                !passwordEncoder.matches(
-                        request.getPassword(),
-                        existingUser.getPassword())) {
-
-            return new LoginResponse(
-                    false,
-                    "Invalid email or password",
-                    null,
-                    null
-            );
-        }
-
-        LoginResponse.UserData userData =
-                new LoginResponse.UserData(
-                        existingUser.getId(),
-                        existingUser.getFullName(),
-                        existingUser.getPhone(),
-                        existingUser.getEmail(),
-                        existingUser.getBalance()
-                );
-
-        return new LoginResponse(
-                true,
+        return new AuthResponse(
                 "Login successful",
-                null,
-                userData
+                token,
+                user.getId(),
+                user.getFullName(),
+                user.getEmail()
         );
     }
 }

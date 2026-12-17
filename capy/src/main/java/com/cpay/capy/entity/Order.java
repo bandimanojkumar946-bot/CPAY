@@ -17,10 +17,13 @@ public class Order {
     @Column(name = "order_id", unique = true, nullable = false)
     private String orderId;
 
-    @Column(nullable = false)
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
+
+    @Column(nullable = false, length = 150)
     private String merchant;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 255)
     private String description;
 
     @Column(nullable = false, precision = 12, scale = 2)
@@ -65,6 +68,14 @@ public class Order {
 
     public void setOrderId(String orderId) {
         this.orderId = orderId;
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public void setUserId(Long userId) {
+        this.userId = userId;
     }
 
     public String getMerchant() {

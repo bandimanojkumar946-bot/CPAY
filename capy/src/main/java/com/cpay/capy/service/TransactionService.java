@@ -31,9 +31,7 @@ public class TransactionService {
     @Transactional(readOnly = true)
     public List<Transaction> getUserTransactions(Long userId) {
 
-        if (userId == null || userId <= 0) {
-            throw new IllegalArgumentException("Invalid user ID");
-        }
+        validateUserId(userId);
 
         return transactionRepository
                 .findBySenderIdOrReceiverId(userId, userId);
@@ -43,9 +41,7 @@ public class TransactionService {
     @Transactional(readOnly = true)
     public List<Transaction> getSentTransactions(Long userId) {
 
-        if (userId == null || userId <= 0) {
-            throw new IllegalArgumentException("Invalid user ID");
-        }
+        validateUserId(userId);
 
         return transactionRepository.findBySenderId(userId);
     }
@@ -54,9 +50,7 @@ public class TransactionService {
     @Transactional(readOnly = true)
     public List<Transaction> getReceivedTransactions(Long userId) {
 
-        if (userId == null || userId <= 0) {
-            throw new IllegalArgumentException("Invalid user ID");
-        }
+        validateUserId(userId);
 
         return transactionRepository.findByReceiverId(userId);
     }
@@ -67,11 +61,22 @@ public class TransactionService {
 
         if (request == null || !request.isValid()) {
             throw new IllegalArgumentException(
-                    "Invalid transfer details"
+                    "Invalid transfer details."
             );
         }
 
+        Long senderId = request.getSenderId();
+        Long receiverId = request.getReceiverId();
         BigDecimal amount = request.getAmount();
+
+        validateUserId(senderId);
+        validateUserId(receiverId);
+
+        if (senderId.equals(receiverId)) {
+            throw new IllegalArgumentException(
+                    "You cannot send money to yourself."
+            );
+        }
 
         if (amount == null ||
                 amount.compareTo(BigDecimal.ZERO) <= 0 ||
@@ -79,50 +84,61 @@ public class TransactionService {
                 amount.precision() > 12) {
 
             throw new IllegalArgumentException(
-                    "Invalid transfer amount"
+                    "Invalid transfer amount."
             );
         }
 
-        User sender = userRepository.findById(request.getSenderId())
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Sender not found"));
+        String description = request.getDescription();
 
-        User receiver = userRepository.findById(request.getReceiverId())
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Receiver not found"));
-
-        BigDecimal senderBalance = sender.getBalance();
-
-        if (senderBalance == null ||
-                senderBalance.compareTo(amount) < 0) {
-
+        if (description != null && description.length() > 255) {
             throw new IllegalArgumentException(
-                    "Insufficient wallet balance"
+                    "Transaction description is too long."
             );
         }
 
-        BigDecimal receiverBalance = receiver.getBalance();
+        // FETCH SENDER
+        User sender = userRepository.findById(senderId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Sender not found."));
 
-        if (receiverBalance == null) {
-            receiverBalance = BigDecimal.ZERO;
+        // FETCH RECEIVER
+        User receiver = userRepository.findById(receiverId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Receiver not found."));
+
+        BigDecimal senderBalance = sender.getBalance() == null
+                ? BigDecimal.ZERO : sender.getBalance();
+
+        BigDecimal receiverBalance = receiver.getBalance() == null
+                ? BigDecimal.ZERO : receiver.getBalance();
+
+        // CHECK SENDER BALANCE
+        if (senderBalance.compareTo(amount) < 0) {
+            throw new IllegalArgumentException(
+                    "Insufficient wallet balance."
+            );
         }
 
+        // CALCULATE NEW BALANCES
+        BigDecimal newSenderBalance = senderBalance.subtract(amount);
         BigDecimal newReceiverBalance = receiverBalance.add(amount);
 
-        if (newReceiverBalance.precision() > 12) {
+        if (newSenderBalance.precision() > 12 ||
+                newReceiverBalance.precision() > 12) {
+
             throw new IllegalArgumentException(
-                    "Receiver wallet balance limit exceeded"
+                    "Wallet balance limit exceeded."
             );
         }
 
-        // UPDATE WALLET BALANCES
-        sender.setBalance(senderBalance.subtract(amount));
+        // UPDATE BOTH WALLETS
+        sender.setBalance(newSenderBalance);
         receiver.setBalance(newReceiverBalance);
 
         userRepository.save(sender);
         userRepository.save(receiver);
 
-        // CREATE TRANSACTION RECORD
+        // SAVE TRANSACTION RECORD
         Transaction transaction = new Transaction();
 
         transaction.setSenderId(sender.getId());
@@ -130,8 +146,21 @@ public class TransactionService {
         transaction.setAmount(amount);
         transaction.setTransactionType("WALLET_TRANSFER");
         transaction.setStatus("SUCCESS");
-        transaction.setDescription(request.getDescription());
+
+        transaction.setDescription(
+                description == null || description.isBlank()
+                        ? "CPay Wallet Transfer"
+                        : description.trim()
+        );
 
         return transactionRepository.save(transaction);
+    }
+
+    // USER ID VALIDATION
+    private void validateUserId(Long userId) {
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("Invalid user ID.");
+        }
     }
 }

@@ -5,8 +5,12 @@ import java.math.BigDecimal;
 
 public class TransferRequest {
 
+    // Set by TransactionController using JWT authentication
     private Long senderId;
+
+    // Receiver selected by the logged-in user
     private Long receiverId;
+
     private BigDecimal amount;
     private String description;
 
@@ -45,14 +49,23 @@ public class TransferRequest {
         this.description = description;
     }
 
+    // TRANSFER REQUEST VALIDATION
     public boolean isValid() {
+
         return senderId != null
                 && senderId > 0
+
                 && receiverId != null
                 && receiverId > 0
+
                 && !senderId.equals(receiverId)
+
                 && amount != null
                 && amount.compareTo(BigDecimal.ZERO) > 0
-                && amount.scale() <= 2;
+                && amount.scale() <= 2
+                && amount.precision() <= 12
+
+                && (description == null
+                || description.length() <= 255);
     }
 }

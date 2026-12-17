@@ -35,81 +35,38 @@
             <p>New to CPay? <a href="#" id="showRegisterLink">Create Account</a></p>
         </div>
 
-        <!-- REGISTRATION -->
+        <!-- DIRECT REGISTRATION - NO OTP -->
         <div id="registerBox" class="hidden">
 
-            <div class="progress">
-                <div id="progressBar"></div>
-            </div>
-            <p id="stepLabel">Step 1 of 4</p>
+            <h2>Create CPay Account</h2>
+            <p>Enter your details to register directly.</p>
 
-            <!-- STEP 1 -->
-            <div id="step1" class="reg-step">
-                <h2>Enter Mobile Number</h2>
-                <p>Enter your active mobile number.</p>
+            <label>Full Name</label>
+            <input id="regName" type="text" placeholder="Enter Full Name" required>
 
-                <label>Mobile Number</label>
-                <div class="phone-input">
-                    <span>🇮🇳 +91</span>
-                    <input id="regMobile" type="tel" maxlength="10"
-                           inputmode="numeric" placeholder="10 digit number">
-                </div>
-
-                <button type="button" id="sendMobileOtpBtn">Continue</button>
+            <label>Mobile Number</label>
+            <div class="phone-input">
+                <span>🇮🇳 +91</span>
+                <input id="regMobile" type="tel" maxlength="10"
+                       inputmode="numeric" placeholder="10 digit number" required>
             </div>
 
-            <!-- STEP 2 -->
-            <div id="step2" class="reg-step hidden">
-                <div class="step-icon">📱</div>
-                <h2>Verify Mobile Number</h2>
-                <p id="mobileDestination"></p>
+            <label>Email Address</label>
+            <input id="regEmail" type="email" placeholder="Enter Email Address" required>
 
-                <input id="mobileOtp" maxlength="6"
-                       inputmode="numeric" placeholder="Enter 6 digit OTP">
+            <label>Date of Birth</label>
+            <input id="regDob" type="date">
 
-                <button type="button" id="verifyMobileBtn">Verify & Continue</button>
-                <button type="button" class="secondary" id="resendMobileBtn">Resend OTP</button>
-            </div>
+            <label>Password</label>
+            <input id="regPassword" type="password" minlength="6"
+                   placeholder="Create Password" required>
 
-            <!-- STEP 3 -->
-            <div id="step3" class="reg-step hidden">
-                <h2>Personal Details</h2>
-                <p>Enter your personal information.</p>
+            <label>Confirm Password</label>
+            <input id="regConfirmPassword" type="password"
+                   placeholder="Confirm Password" required>
 
-                <label>Full Name</label>
-                <input id="regName" placeholder="Full Name">
+            <button type="button" id="registerBtn">Create CPay Account</button>
 
-                <label>Email Address</label>
-                <input id="regEmail" type="email" placeholder="Email Address">
-
-                <label>Date of Birth</label>
-                <input id="regDob" type="date">
-
-                <label>Password</label>
-                <input id="regPassword" type="password" minlength="8"
-                       placeholder="Create Password">
-
-                <label>Confirm Password</label>
-                <input id="regConfirmPassword" type="password"
-                       placeholder="Confirm Password">
-
-                <button type="button" id="sendEmailOtpBtn">Continue</button>
-            </div>
-
-            <!-- STEP 4 -->
-            <div id="step4" class="reg-step hidden">
-                <div class="step-icon">✉️</div>
-                <h2>Verify Email</h2>
-                <p id="emailDestination"></p>
-
-                <input id="emailOtp" maxlength="6"
-                       inputmode="numeric" placeholder="Enter Email OTP">
-
-                <button type="button" id="verifyEmailBtn">Verify & Continue</button>
-                <button type="button" class="secondary" id="resendEmailBtn">Resend OTP</button>
-            </div>
-
-            <!-- SUCCESS -->
             <div id="registrationSuccess" class="hidden">
                 <div class="success-icon">✓</div>
                 <h2>Welcome to CPay!</h2>
@@ -119,7 +76,7 @@
 
             <p id="authMessage" class="status-message"></p>
 
-            <p id="loginSwitch">Already registered?
+            <p>Already registered?
                 <a href="#" id="showLoginLink">Login</a>
             </p>
 
@@ -294,7 +251,6 @@
                 <p>Mobile: <strong id="profileMobile"></strong></p>
                 <p>Email: <strong id="profileEmail"></strong></p>
 
-                <!-- SET SECURITY PIN -->
                 <hr>
 
                 <h3>Set CPay Security PIN</h3>
@@ -313,7 +269,6 @@
 
                 <hr>
 
-                <!-- CHANGE SECURITY PIN -->
                 <h3>Change CPay Security PIN</h3>
 
                 <label>Current PIN</label>

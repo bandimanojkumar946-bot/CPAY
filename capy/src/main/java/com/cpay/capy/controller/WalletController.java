@@ -8,6 +8,7 @@ import com.cpay.capy.repository.TransactionRepository;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -36,87 +37,46 @@ public class WalletController {
         this.passwordEncoder = passwordEncoder;
     }
 
-    // GET WALLET BALANCE
+    // GET LOGGED-IN USER WALLET BALANCE
     @GetMapping("/balance")
-    public ResponseEntity<?> getBalance(@RequestParam Long userId) {
+    public ResponseEntity<?> getBalance(Authentication authentication) {
 
-        if (userId == null || userId <= 0) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message", "Invalid user ID."));
-        }
-
-        User existingUser = userRepository.findById(userId)
-                .orElse(null);
-
-        if (existingUser == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("message", "User not found."));
-        }
+        User user = getAuthenticatedUser(authentication);
 
         Map<String, Object> response = new HashMap<>();
         response.put("success", true);
-        response.put("balance", existingUser.getBalance() == null
-                ? BigDecimal.ZERO
-                : existingUser.getBalance());
+        response.put("balance", user.getBalance() == null
+                ? BigDecimal.ZERO : user.getBalance());
 
         return ResponseEntity.ok(response);
     }
 
-    // VERIFY SECURITY PIN AND SHOW BALANCE
+    // VERIFY LOGGED-IN USER SECURITY PIN
     @PostMapping("/balance/verify")
     public ResponseEntity<?> verifyBalance(
-            @RequestBody(required = false) Map<String, String> request) {
+            @RequestBody(required = false) Map<String, String> request,
+            Authentication authentication) {
 
         if (request == null) {
             return ResponseEntity.badRequest()
                     .body(Map.of("message", "Request body is required."));
         }
 
-        String userIdValue = request.get("userId");
         String pin = request.get("pin");
 
-        if (userIdValue == null ||
-                pin == null ||
-                !pin.matches("[0-9]{4}")) {
-
+        if (pin == null || !pin.matches("[0-9]{4}")) {
             return ResponseEntity.badRequest()
-                    .body(Map.of(
-                            "message",
-                            "Valid user ID and 4-digit PIN are required."
-                    ));
+                    .body(Map.of("message", "Valid 4-digit PIN is required."));
         }
 
-        Long userId;
+        User user = getAuthenticatedUser(authentication);
 
-        try {
-            userId = Long.parseLong(userIdValue);
-
-            if (userId <= 0) {
-                return ResponseEntity.badRequest()
-                        .body(Map.of("message", "Invalid user ID."));
-            }
-
-        } catch (NumberFormatException e) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message", "Invalid user ID."));
-        }
-
-        User existingUser = userRepository.findById(userId)
-                .orElse(null);
-
-        if (existingUser == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("message", "User not found."));
-        }
-
-        String savedPinHash = existingUser.getSecurityPinHash();
+        String savedPinHash = user.getSecurityPinHash();
 
         if (savedPinHash == null || savedPinHash.isBlank()) {
             return ResponseEntity.badRequest()
-                    .body(Map.of(
-                            "message",
-                            "Please set your CPay security PIN first."
-                    ));
+                    .body(Map.of("message",
+                            "Please set your CPay security PIN first."));
         }
 
         if (!passwordEncoder.matches(pin, savedPinHash)) {
@@ -131,9 +91,8 @@ public class WalletController {
         Map<String, Object> response = new HashMap<>();
         response.put("success", true);
         response.put("verified", true);
-        response.put("balance", existingUser.getBalance() == null
-                ? BigDecimal.ZERO
-                : existingUser.getBalance());
+        response.put("balance", user.getBalance() == null
+                ? BigDecimal.ZERO : user.getBalance());
 
         return ResponseEntity.ok(response);
     }
@@ -142,24 +101,17 @@ public class WalletController {
     @PostMapping("/demo-top-up")
     @Transactional
     public ResponseEntity<?> demoTopUp(
-            @RequestBody(required = false) Map<String, Object> request) {
+            @RequestBody(required = false) Map<String, Object> request,
+            Authentication authentication) {
 
-        if (request == null ||
-                request.get("userId") == null ||
-                request.get("amount") == null) {
-
+        if (request == null || request.get("amount") == null) {
             return ResponseEntity.badRequest()
-                    .body(Map.of("message", "User ID and amount are required."));
+                    .body(Map.of("message", "Amount is required."));
         }
 
-        Long userId;
         BigDecimal amount;
 
         try {
-            userId = Long.parseLong(
-                    String.valueOf(request.get("userId"))
-            );
-
             amount = new BigDecimal(
                     String.valueOf(request.get("amount"))
             );
@@ -168,41 +120,31 @@ public class WalletController {
 
         } catch (NumberFormatException | ArithmeticException e) {
             return ResponseEntity.badRequest()
-                    .body(Map.of("message", "Invalid amount or user ID."));
+                    .body(Map.of("message", "Invalid amount."));
         }
 
-        if (userId <= 0) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message", "Invalid user ID."));
-        }
-
-        if (amount.compareTo(BigDecimal.ZERO) <= 0 ||
-                amount.precision() > 12) {
+        if (amount.compareTo(BigDecimal.ZERO) <= 0
+                || amount.precision() > 12
+                || amount.compareTo(new BigDecimal("50000.00")) > 0) {
 
             return ResponseEntity.badRequest()
-                    .body(Map.of("message", "Enter a valid positive amount."));
+                    .body(Map.of("message",
+                            "Enter a valid amount. Maximum top-up is Rs. 50,000."));
         }
 
-        User existingUser = userRepository.findById(userId)
-                .orElse(null);
-
-        if (existingUser == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("message", "User not found."));
-        }
+        User user = getAuthenticatedUser(authentication);
 
         String description = request.get("description") == null
                 ? "CPay Demo Wallet Top-Up"
-                : String.valueOf(request.get("description"));
+                : String.valueOf(request.get("description")).trim();
 
-        if (description.length() > 255) {
+        if (description.isBlank() || description.length() > 255) {
             return ResponseEntity.badRequest()
-                    .body(Map.of("message", "Description is too long."));
+                    .body(Map.of("message", "Invalid description."));
         }
 
-        BigDecimal currentBalance = existingUser.getBalance() == null
-                ? BigDecimal.ZERO
-                : existingUser.getBalance();
+        BigDecimal currentBalance = user.getBalance() == null
+                ? BigDecimal.ZERO : user.getBalance();
 
         BigDecimal newBalance = currentBalance.add(amount);
 
@@ -211,12 +153,12 @@ public class WalletController {
                     .body(Map.of("message", "Wallet balance limit exceeded."));
         }
 
-        existingUser.setBalance(newBalance);
-        userRepository.save(existingUser);
+        user.setBalance(newBalance);
+        userRepository.save(user);
 
         Transaction transaction = new Transaction();
         transaction.setSenderId(null);
-        transaction.setReceiverId(userId);
+        transaction.setReceiverId(user.getId());
         transaction.setAmount(amount);
         transaction.setTransactionType("DEMO_TOP_UP");
         transaction.setStatus("SUCCESS");
@@ -234,5 +176,25 @@ public class WalletController {
         response.put("status", savedTransaction.getStatus());
 
         return ResponseEntity.ok(response);
+    }
+
+    // GET USER FROM JWT AUTHENTICATION
+    private User getAuthenticatedUser(Authentication authentication) {
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Please login first."
+            );
+        }
+
+        String email = authentication.getName();
+
+        return userRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new org.springframework.web.server.ResponseStatusException(
+                                HttpStatus.UNAUTHORIZED,
+                                "Authenticated user not found."
+                        ));
     }
 }

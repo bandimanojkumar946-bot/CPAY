@@ -1,34 +1,40 @@
 
 package com.cpay.capy.dto;
 
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+import java.time.LocalDate;
+
 public class RegisterRequest {
 
-    private String name;
-    private String mobile;
+    @NotBlank
+    private String fullName;
+
+    @NotBlank
+    @Email
     private String email;
-    private String dateOfBirth;
+
+    @NotBlank
+    private String phone;
+
+    @NotBlank
+    @Size(min = 8, message = "Password must contain at least 8 characters")
     private String password;
 
-    private boolean mobileVerified;
-    private boolean emailVerified;
+    // DOB is optional
+    private LocalDate dateOfBirth;
 
     public RegisterRequest() {
     }
 
-    public String getName() {
-        return name;
+    public String getFullName() {
+        return fullName;
     }
 
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getMobile() {
-        return mobile;
-    }
-
-    public void setMobile(String mobile) {
-        this.mobile = mobile;
+    public void setFullName(String fullName) {
+        this.fullName = fullName;
     }
 
     public String getEmail() {
@@ -39,12 +45,12 @@ public class RegisterRequest {
         this.email = email;
     }
 
-    public String getDateOfBirth() {
-        return dateOfBirth;
+    public String getPhone() {
+        return phone;
     }
 
-    public void setDateOfBirth(String dateOfBirth) {
-        this.dateOfBirth = dateOfBirth;
+    public void setPhone(String phone) {
+        this.phone = phone;
     }
 
     public String getPassword() {
@@ -55,19 +61,11 @@ public class RegisterRequest {
         this.password = password;
     }
 
-    public boolean isMobileVerified() {
-        return mobileVerified;
+    public LocalDate getDateOfBirth() {
+        return dateOfBirth;
     }
 
-    public void setMobileVerified(boolean mobileVerified) {
-        this.mobileVerified = mobileVerified;
-    }
-
-    public boolean isEmailVerified() {
-        return emailVerified;
-    }
-
-    public void setEmailVerified(boolean emailVerified) {
-        this.emailVerified = emailVerified;
+    public void setDateOfBirth(LocalDate dateOfBirth) {
+        this.dateOfBirth = dateOfBirth;
     }
 }
